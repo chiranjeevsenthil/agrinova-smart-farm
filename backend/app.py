@@ -1047,6 +1047,7 @@ class CameraStreamHub:
         self.auto_defect_seq = 0
         self.last_auto_defect = None
         self.bridge_ts = 0.0
+        self.bridge_seq = 0
         self.bridge_status = {}
         self.pending_flash = None
 
@@ -1064,15 +1065,24 @@ class CameraStreamHub:
         with self.lock:
             self.pending_flash = str(state)
 
-    def push_bridge(self, jpg_bytes=None, status_info=None):
+    def push_bridge(self, jpg_bytes=None, status_info=None, frame_seq=None):
+        now = time.time()
+        skip_frame = False
         with self.lock:
-            self.bridge_ts = time.time()
+            if (now - self.bridge_ts) > 5.0:
+                self.bridge_seq = 0
+            self.bridge_ts = now
             if isinstance(status_info, dict):
                 self.bridge_status = dict(status_info)
             flash_cmd = self.pending_flash
             self.pending_flash = None
             clients = self.active_clients
-        if jpg_bytes:
+            if jpg_bytes and frame_seq is not None:
+                if frame_seq <= self.bridge_seq:
+                    skip_frame = True
+                else:
+                    self.bridge_seq = frame_seq
+        if jpg_bytes and not skip_frame:
             self._publish(jpg_bytes)
         return {"active_clients": clients, "flash_cmd": flash_cmd}
 
@@ -1207,7 +1217,7 @@ def proxy_camera_stream():
         idle_misses = 0
         try:
             while True:
-                if (time.time() - started_ts) > 180.0:
+                if (time.time() - started_ts) > 600.0:
                     break
                 with stream_hub.lock:
                     stream_hub.last_client_ts = time.time()
@@ -1215,7 +1225,7 @@ def proxy_camera_stream():
                         stream_hub.lock.wait(timeout=2.5)
                     if stream_hub.latest_frame is None or stream_hub.frame_id == last_id:
                         idle_misses += 1
-                        if idle_misses >= 8:
+                        if idle_misses >= 12:
                             break
                         continue
                     idle_misses = 0
@@ -1267,7 +1277,13 @@ def push_camera_bridge():
             except Exception:
                 status_info = None
 
-    res = stream_hub.push_bridge(jpg_bytes=jpg_bytes, status_info=status_info)
+    seq_hdr = request.headers.get("X-Frame-Seq", "")
+    try:
+        frame_seq = int(seq_hdr) if seq_hdr else None
+    except ValueError:
+        frame_seq = None
+
+    res = stream_hub.push_bridge(jpg_bytes=jpg_bytes, status_info=status_info, frame_seq=frame_seq)
     return jsonify({"status": "success", **res})
 
 @app.route("/api/camera/flash", methods=["GET"])
