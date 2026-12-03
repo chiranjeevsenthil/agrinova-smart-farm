@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.git/
+*.log
+*.tmp
+cloudflared.exe
+Viva_Study_Package/
+AgriNova_Viva_Package.zip
+test_com4_listen.ps1

@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AgriNova – Smart Farm Care</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23059669'/%3E%3Cpath d='M32 48V28M32 34c-8 0-14-6-14-14 8 0 14 6 14 14zm0-6c0-8 6-14 14-14 0 8-6 14-14 14z' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- Login / Register Overlay -->
+  <div class="auth-overlay" id="auth-overlay">
+    <div class="auth-card">
+      <div class="auth-head">
+        <div class="auth-brand">
+          <div class="brand-icon">🌱</div>
+          <div>
+            <h2 style="font-size: 19px; font-weight: 800; color: #064e3b;">AgriNova</h2>
+            <span style="font-size: 11px; color: #059669; font-weight: 700;" data-i18n="app_sub">Smart Farm Care</span>
+          </div>
+        </div>
+
+        <select id="login-lang-selector" class="lang-select" onchange="i18n.setLanguage(this.value)">
+          <option value="en">EN</option>
+          <option value="ta">தமிழ்</option>
+          <option value="hi">हिन्दी</option>
+          <option value="te">తెలుగు</option>
+          <option value="kn">ಕನ್ನಡ</option>
+          <option value="es">ES</option>
+        </select>
+      </div>
+
+      <h3 style="font-size: 18px; font-weight: 800; color: var(--text-dark); margin-bottom: 4px;" data-i18n="login_title">Welcome to AgriNova</h3>
+      <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 14px;" data-i18n="login_sub">Sign in to check your fields, crops, and soil moisture.</p>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" id="tab-login" onclick="authModule.switchMode('login')" data-i18n="tab_signin">Sign In</button>
+        <button type="button" class="auth-tab" id="tab-register" onclick="authModule.switchMode('register')" data-i18n="tab_register">Create Account</button>
+      </div>
+
+      <div class="auth-error" id="auth-error"></div>
+
+      <form onsubmit="authModule.handleSubmit(event)">
+        <div class="auth-field" id="auth-fullname-group" style="display: none;">
+          <label data-i18n="lbl_name">Full Name</label>
+          <input type="text" id="auth-fullname" class="chat-input" style="width: 100%;" data-i18n-placeholder="ph_name" placeholder="Your Name">
+        </div>
+
+        <div class="auth-field" id="auth-email-group" style="display: none;">
+          <label data-i18n="lbl_email">Email</label>
+          <input type="email" id="auth-email" class="chat-input" style="width: 100%;" data-i18n-placeholder="ph_email" placeholder="farmer@example.com">
+        </div>
+
+        <div class="auth-field" id="auth-farm-group" style="display: none;">
+          <label data-i18n="lbl_farm_name">Farm Name</label>
+          <input type="text" id="auth-farmname" class="chat-input" style="width: 100%;" data-i18n-placeholder="ph_farm_name" placeholder="Green Valley Farm">
+        </div>
+
+        <div class="auth-field">
+          <label data-i18n="lbl_user">Username</label>
+          <input type="text" id="auth-username" class="chat-input" style="width: 100%;" data-i18n-placeholder="ph_user" placeholder="Enter username" autocomplete="username">
+        </div>
+
+        <div class="auth-field">
+          <label data-i18n="lbl_pass">Password</label>
+          <input type="password" id="auth-password" class="chat-input" style="width: 100%;" placeholder="••••••••" autocomplete="current-password">
+        </div>
+
+        <button type="submit" class="btn btn-primary auth-submit-btn" id="auth-submit-btn" style="width: 100%; margin-top: 8px;" data-i18n="btn_signin">Sign In</button>
+      </form>
+
+      <div class="auth-secure-footer">
+        <span>🔒</span>
+        <span data-i18n="auth_secure_note">Private Farm Workspace • Secure Session</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sidebar Navigation -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-icon">🌱</div>
+      <div class="brand-text">
+        <h1>AgriNova</h1>
+        <span data-i18n="app_sub">Smart Farm Care</span>
+      </div>
+    </div>
+
+    <ul class="nav-menu">
+      <li class="nav-item">
+        <a class="nav-link active" data-page="home">
+          <span class="nav-icon">🏡</span> <span data-i18n="nav_home">Home</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" data-page="dashboard">
+          <span class="nav-icon">📊</span> <span data-i18n="nav_dashboard">Dashboard</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" data-page="disease">
+          <span class="nav-icon">🍃</span> <span data-i18n="nav_disease">Disease Check</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" data-page="pest">
+          <span class="nav-icon">🐛</span> <span data-i18n="nav_pest">Pest Check</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" data-page="camera">
+          <span class="nav-icon">📷</span> <span data-i18n="nav_camera">Plant Camera</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" data-page="soil">
+          <span class="nav-icon">💧</span> <span data-i18n="nav_soil">Soil Moisture</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" data-page="assistant">
+          <span class="nav-icon">🌿</span> <span data-i18n="nav_assistant">Farm Assistant</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" data-page="notifications">
+          <span class="nav-icon">🔔</span> <span data-i18n="nav_alerts">Notifications</span>
+          <span class="badge-count" id="notif-badge" style="display: none;">0</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" data-page="settings">
+          <span class="nav-icon">⚙️</span> <span data-i18n="nav_settings">Farm Profile</span>
+        </a>
+      </li>
+    </ul>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="user-avatar">👤</div>
+        <span id="sidebar-user-name" data-i18n="lbl_farmer">Farmer</span>
+      </div>
+      <button class="btn-logout" onclick="authModule.logout()" data-i18n="nav_logout">Sign Out</button>
+    </div>
+  </aside>
+
+  <!-- Main Content Wrapper -->
+  <div class="main-wrapper">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="mobile-toggle" id="mobile-toggle">☰</button>
+        <h2 class="page-title" id="page-heading">Home Overview 🌱</h2>
+      </div>
+
+      <div class="topbar-right">
+        <select id="theme-selector" class="lang-select" onchange="app.setTheme(this.value)" title="Theme">
+          <option value="emerald" data-i18n="theme_emerald">🌿 Emerald</option>
+          <option value="midnight" data-i18n="theme_midnight">🌙 Midnight</option>
+          <option value="harvest" data-i18n="theme_harvest">🌾 Harvest</option>
+        </select>
+
+        <select id="lang-selector" class="lang-select" onchange="i18n.setLanguage(this.value)" title="Select Language">
+          <option value="en">🌐 EN</option>
+          <option value="ta">🌐 தமிழ்</option>
+          <option value="hi">🌐 हिन्दी</option>
+          <option value="te">🌐 తెలుగు</option>
+          <option value="kn">🌐 ಕನ್ನಡ</option>
+          <option value="es">🌐 ES</option>
+        </select>
+
+        <div class="device-status-pill">
+          <span class="status-dot online" id="top-cam-dot"></span>
+          <span><span data-i18n="top_cam">Plant Camera</span>: <strong id="top-cam-text">...</strong></span>
+        </div>
+
+        <div class="device-status-pill">
+          <span class="status-dot offline" id="top-soil-dot"></span>
+          <span><span data-i18n="top_soil">Soil Moisture</span>: <strong id="top-soil-text">...</strong></span>
+        </div>
+      </div>
+    </header>
+
+    <!-- 1. HOME VIEW -->
+    <main class="page-view active" id="view-home">
+      <div class="hero-card">
+        <h2 class="hero-title" data-i18n="hero_title">Smart Farm Care 🌱</h2>
+        <p class="hero-sub" data-i18n="hero_sub">
+          Monitor crop health, check soil moisture, and catch plant diseases or pests early.
+        </p>
+        <div class="hero-actions">
+          <button class="btn btn-hero-light" onclick="app.navigateTo('camera'); cameraModule.captureAndScout();" data-i18n="btn_live_scout">📸 Capture Image</button>
+          <button class="btn btn-hero-glass" onclick="app.navigateTo('dashboard')" data-i18n="btn_dashboard">Dashboard</button>
+          <button class="btn btn-hero-glass" onclick="app.navigateTo('soil')" data-i18n="btn_soil">Soil Moisture</button>
+          <button class="btn btn-hero-glass" onclick="app.downloadProjectPackage()" data-i18n="btn_download_zip">📦 Download Project ZIP</button>
+        </div>
+      </div>
+
+      <div class="grid-4">
+        <div class="stat-card">
+          <div class="stat-icon green">📷</div>
+          <div class="stat-info">
+            <h3 id="home-cam-status">Online</h3>
+            <p data-i18n="kpi_cam">Plant Camera</p>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon blue">💧</div>
+          <div class="stat-info">
+            <h3 id="home-soil-pct">--%</h3>
+            <p data-i18n="kpi_soil">Current Soil Moisture</p>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon amber">🌿</div>
+          <div class="stat-info">
+            <h3 data-i18n="kpi_ready">Ready</h3>
+            <p data-i18n="kpi_ai">Plant Health Analysis</p>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon red">🔔</div>
+          <div class="stat-info">
+            <h3 id="home-alerts-count">0</h3>
+            <p data-i18n="kpi_alerts">Notifications</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">🌱 <span data-i18n="qa_title">Quick Actions</span></h3>
+        </div>
+        <div class="quick-action-grid">
+          <button class="quick-tile" onclick="app.navigateTo('camera'); cameraModule.captureAndScout();">
+            <span class="tile-icon">📸</span>
+            <strong data-i18n="qa_scout_t">Capture Image</strong>
+            <span data-i18n="qa_scout_s">Check live plant photo</span>
+          </button>
+          <button class="quick-tile" onclick="app.navigateTo('disease')">
+            <span class="tile-icon">🍃</span>
+            <strong data-i18n="qa_disease_t">Disease Check</strong>
+            <span data-i18n="qa_disease_s">Inspect leaf health</span>
+          </button>
+          <button class="quick-tile" onclick="app.navigateTo('pest')">
+            <span class="tile-icon">🐛</span>
+            <strong data-i18n="qa_pest_t">Pest Check</strong>
+            <span data-i18n="qa_pest_s">Spot insects early</span>
+          </button>
+          <button class="quick-tile" onclick="app.navigateTo('soil')">
+            <span class="tile-icon">💧</span>
+            <strong data-i18n="qa_soil_t">Soil Moisture</strong>
+            <span data-i18n="qa_soil_s">Check watering needs</span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- 2. DASHBOARD VIEW (Simplified Farmer Overview) -->
+    <main class="page-view" id="view-dashboard">
+      <div class="grid-4">
+        <div class="stat-card">
+          <div class="stat-icon green">🌾</div>
+          <div class="stat-info">
+            <h3 id="dash-total-fields">1</h3>
+            <p data-i18n="dash_total_fields">Total Fields</p>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon blue">✅</div>
+          <div class="stat-info">
+            <h3 id="dash-healthy-fields">1</h3>
+            <p data-i18n="dash_healthy_fields">Healthy Fields</p>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon amber">🍃</div>
+          <div class="stat-info">
+            <h3 id="dash-disease-alerts">0</h3>
+            <p data-i18n="dash_disease_alerts">Disease Alerts</p>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon red">🐛</div>
+          <div class="stat-info">
+            <h3 id="dash-pest-alerts">0</h3>
+            <p data-i18n="dash_pest_alerts">Pest Alerts</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom: 18px;">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">💧 <span data-i18n="dash_trend_t">Soil Moisture Status</span></h3>
+            <span class="moisture-status-tag status-optimal" id="dash-moisture-tag">--%</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; padding: 8px 12px; border-radius: 8px; background: var(--bg-elevated); border: 1px solid var(--border);">
+            <span style="font-size: 12.5px; font-weight: 700; color: var(--text-muted);" data-i18n="soil_live_t">Current Soil Moisture</span>
+            <div style="display: flex; align-items: baseline; gap: 10px;">
+              <strong id="dash-moisture-val" style="font-size: 20px; font-weight: 800; color: var(--primary-dark);">--%</strong>
+              <span id="dash-moisture-updated" style="font-size: 11px; color: var(--text-muted);">--</span>
+            </div>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; font-size: 12px;">
+            <span id="dash-crop-water-label" style="color: var(--text-muted); font-weight: 600;">Tomato (1) • Target: 45%–70%</span>
+            <span id="dash-water-needed-pill" style="padding: 3px 9px; border-radius: 99px; font-weight: 800; background: var(--bg-elevated); color: var(--text-dark);">Checking...</span>
+          </div>
+          <div style="height: 185px;">
+            <canvas id="soilMiniChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">🍃 <span data-i18n="dash_ai_t">Latest Plant Analysis</span></h3>
+            <span style="font-size: 12px; color: var(--text-muted);" id="dash-ai-time" data-i18n="ready">Ready</span>
+          </div>
+          <div style="display: flex; gap: 14px; align-items: center;">
+            <div style="width: 100px; height: 100px; border-radius: 10px; overflow: hidden; background: #f1f5f9; flex-shrink: 0; border: 1px solid var(--border-subtle);">
+              <img id="dash-ai-img" src="" alt="Latest capture" style="width: 100%; height: 100%; object-fit: cover; display: none;">
+              <div id="dash-ai-img-placeholder" style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 28px;">🌿</div>
+            </div>
+            <div>
+              <h4 id="dash-ai-crop" style="font-size: 15.5px; color: var(--primary-dark); font-weight: 800;" data-i18n="awaiting_scan">No Recent Check</h4>
+              <p style="font-size: 12.5px; color: var(--text-muted); margin-top: 4px; line-height: 1.45;" id="dash-ai-desc" data-i18n="awaiting_scan_desc">Capture or upload a leaf photo for Plant Health Analysis.</p>
+              <div style="margin-top: 6px; font-size: 12px; font-weight: 700;">
+                <span data-i18n="lbl_confidence">Prediction Confidence</span>: <strong id="dash-ai-conf" style="color: var(--primary);">--%</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">🔔 <span data-i18n="dash_recent_notif_t">Recent Notifications</span></h3>
+            <button class="btn btn-outline btn-sm" onclick="app.navigateTo('notifications')" data-i18n="btn_view_all">View All</button>
+          </div>
+          <div id="dash-recent-notifs" style="display: flex; flex-direction: column; gap: 8px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">🌱 <span data-i18n="dash_npk_t">Soil Nutrient Information</span></h3>
+          </div>
+          <div class="info-panel" style="line-height: 1.75; margin-bottom: 12px;">
+            <div style="font-weight: 700; color: var(--text-dark);" data-i18n="npk_banner">Soil Nutrient Information is not connected yet.</div>
+            <div style="font-size: 12.5px; color: var(--text-muted);" data-i18n="npk_simple_desc">Nitrogen, Phosphorus, and Potassium readings will appear here once nutrient monitoring is added to your farm.</div>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="app.navigateTo('assistant'); assistantModule.sendQuickPrompt(i18n.t('chip_deficiencies'));" data-i18n="btn_nutrient_tips">View Plant Nutrient Tips</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- 3. DISEASE DETECTION VIEW -->
+    <main class="page-view" id="view-disease">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">🍃 <span data-i18n="disease_upload_t">Plant Disease Check</span></h3>
+          </div>
+
+          <div class="upload-dropzone" id="disease-dropzone">
+            <input type="file" id="disease-file-input" accept="image/*" style="display: none;" onchange="detectionModule.handleFileUpload(event, 'disease')">
+            <div style="font-size: 34px; margin-bottom: 6px;">📸</div>
+            <p style="font-size: 14px; font-weight: 700; margin-bottom: 4px;" data-i18n="disease_drop">Drop or Browse Leaf Photo</p>
+            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px;" data-i18n="disease_hint">JPG, PNG, WEBP • Image Analysis</p>
+            <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+              <button class="btn btn-primary" onclick="document.getElementById('disease-file-input').click()" data-i18n="btn_browse">Browse Image</button>
+              <button class="btn btn-outline" onclick="detectionModule.useCameraImage('disease')" data-i18n="btn_use_cam">Use Plant Camera</button>
+            </div>
+          </div>
+
+          <div id="disease-preview-box" style="display: none; text-align: center;">
+            <div class="preview-scan-wrap">
+              <img id="disease-preview-img" src="" alt="Preview">
+            </div>
+            <div style="margin-top: 10px; display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap;">
+              <select id="disease-crop-hint" class="lang-select" style="padding: 6px 10px; font-size: 12.5px;" title="Select Crop">
+                <option value="auto" data-i18n="crop_ctx_auto">All Crops (Auto)</option>
+                <option value="Tomato">Tomato</option>
+                <option value="Potato">Potato</option>
+                <option value="Bell Pepper">Bell Pepper</option>
+                <option value="Rice">Rice (Paddy)</option>
+                <option value="Wheat">Wheat</option>
+                <option value="Chili">Chili / Capsicum</option>
+                <option value="Okra">Okra</option>
+                <option value="Banana">Banana</option>
+                <option value="Mango">Mango</option>
+                <option value="Cotton">Cotton</option>
+                <option value="Cucumber">Cucumber</option>
+                <option value="Papaya">Papaya</option>
+                <option value="Nutrient">Nutrient Deficiency</option>
+              </select>
+              <button class="btn btn-primary" id="btn-run-disease" onclick="detectionModule.runDiseaseInference()" data-i18n="btn_run_disease">Analyze Plant</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="disease-result-card">
+          <div class="card-header">
+            <h3 class="card-title">📋 <span data-i18n="disease_res_t">Plant Health Analysis</span></h3>
+            <span class="status-dot online" id="disease-badge"></span>
+          </div>
+
+          <div id="disease-result-content">
+            <div class="info-panel" style="margin-bottom: 14px;">
+              <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;" data-i18n="lbl_condition">Condition</div>
+              <h3 style="font-size: 17px; color: var(--primary-dark); margin: 4px 0; font-weight: 800;" id="result-disease-name" data-i18n="awaiting_image">Awaiting Image</h3>
+              <div style="font-size: 12.5px; color: var(--text-body);"><span data-i18n="lbl_confidence">Prediction Confidence</span>: <strong id="result-disease-conf">--%</strong></div>
+              <div class="conf-meter-track">
+                <div class="conf-meter-fill" id="disease-conf-bar"></div>
+              </div>
+            </div>
+
+            <div style="margin-bottom: 12px;">
+              <h5 style="font-size: 12.5px; font-weight: 800; color: var(--text-dark); margin-bottom: 3px;" data-i18n="lbl_symptoms">Symptoms</h5>
+              <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5;" id="result-disease-symptoms" data-i18n="awaiting_image_hint">Upload or capture a leaf photo.</p>
+            </div>
+
+            <div style="margin-bottom: 12px;">
+              <h5 style="font-size: 12.5px; font-weight: 800; color: var(--primary); margin-bottom: 3px;" data-i18n="lbl_treatment">Recommended Care</h5>
+              <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5;" id="result-disease-treatment" data-i18n="awaiting_treatment">Recommended care will appear here.</p>
+            </div>
+
+            <div id="disease-differential-box" style="display: none; margin-bottom: 12px; padding: 10px 12px; border-radius: 9px; background: var(--primary-subtle); border-left: 3px solid var(--primary);"></div>
+
+            <div id="disease-feedback-bar" style="display: none; gap: 8px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--border);">
+              <button class="btn btn-outline btn-sm" onclick="detectionModule.submitFeedback(true, 'disease')">👍 <span data-i18n="btn_fb_ok">Helpful</span></button>
+              <button class="btn btn-outline btn-sm" onclick="detectionModule.submitFeedback(false, 'disease')">✏️ <span data-i18n="btn_fb_fix">Suggest Correction</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detection History & Saved Affected Plant Photos -->
+      <div class="card" style="margin-top: 18px;">
+        <div class="card-header">
+          <h3 class="card-title">🗂️ <span data-i18n="det_history_t">Detection History &amp; Saved Plant Photos</span></h3>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" id="btn-clear-saved-photos" onclick="detectionModule.clearSavedImages()" style="display:none; color:#dc2626; border-color:rgba(220,38,38,0.35);">🗑️ <span data-i18n="btn_clear_photos">Delete All</span></button>
+            <button class="btn btn-outline btn-sm" onclick="detectionModule.loadCatalogAndHistory('')" data-i18n="btn_refresh">Refresh</button>
+          </div>
+        </div>
+        <div class="grid-3" id="detection-history-list"></div>
+      </div>
+
+      <div class="card" style="margin-top: 18px;">
+        <div class="card-header">
+          <h3 class="card-title">📚 <span data-i18n="ai_db_title">Crop Care &amp; Pest Guide</span></h3>
+          <span class="device-status-pill" id="ai-db-stats-pill">Crop Guide</span>
+        </div>
+        <div style="display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; align-items: center;">
+          <input type="text" id="ai-catalog-search" class="chat-input" style="flex:1; min-width:220px;" data-i18n-placeholder="ai_db_search_ph" placeholder="Search crop, disease, nutrient, or pest..." oninput="detectionModule.searchCatalog(this.value)">
+          <button class="btn btn-outline btn-sm" onclick="detectionModule.setCatalogFilter('all')" data-i18n="flt_all">All</button>
+          <button class="btn btn-outline btn-sm" onclick="detectionModule.setCatalogFilter('diseases')" data-i18n="flt_diseases">Diseases</button>
+          <button class="btn btn-outline btn-sm" onclick="detectionModule.setCatalogFilter('pests')" data-i18n="flt_pests">Pests</button>
+          <button class="btn btn-outline btn-sm" onclick="detectionModule.setCatalogFilter('nutrients')" data-i18n="flt_nutrients">Nutrients</button>
+          <button class="btn btn-outline btn-sm" onclick="detectionModule.loadCatalogAndHistory('')" data-i18n="btn_refresh">Refresh</button>
+        </div>
+        <div class="grid-2" id="ai-catalog-results"></div>
+      </div>
+    </main>
+
+    <!-- 4. PEST DETECTION VIEW -->
+    <main class="page-view" id="view-pest">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">🐛 <span data-i18n="pest_upload_t">Pest Check</span></h3>
+          </div>
+
+          <div class="upload-dropzone amber" id="pest-dropzone">
+            <input type="file" id="pest-file-input" accept="image/*" style="display: none;" onchange="detectionModule.handleFileUpload(event, 'pest')">
+            <div style="font-size: 34px; margin-bottom: 6px;">🦗</div>
+            <p style="font-size: 14px; font-weight: 700; margin-bottom: 4px;" data-i18n="pest_drop">Drop or Browse Plant Photo</p>
+            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px;" data-i18n="pest_hint">Caterpillars, Aphids, Whiteflies & Mites</p>
+            <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+              <button class="btn btn-primary" onclick="document.getElementById('pest-file-input').click()" data-i18n="btn_browse">Browse Image</button>
+              <button class="btn btn-outline" onclick="detectionModule.useCameraImage('pest')" data-i18n="btn_use_cam">Use Plant Camera</button>
+            </div>
+          </div>
+
+          <div id="pest-preview-box" style="display: none; text-align: center;">
+            <div class="preview-scan-wrap">
+              <img id="pest-preview-img" src="" alt="Preview">
+            </div>
+            <div style="margin-top: 10px;">
+              <button class="btn btn-primary" id="btn-run-pest" onclick="detectionModule.runPestInference()" data-i18n="btn_run_pest">Identify Pest</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">🔬 <span data-i18n="pest_res_t">Pest Result</span></h3>
+          </div>
+          <div class="info-panel" style="margin-bottom: 14px;">
+            <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;" data-i18n="lbl_pest">Detected Pest</div>
+            <h3 style="font-size: 17px; color: #c2410c; margin: 4px 0; font-weight: 800;" id="result-pest-name" data-i18n="no_pest_yet">No Pest Identified</h3>
+            <div style="font-size: 12.5px; color: var(--text-body);"><span data-i18n="lbl_risk">Risk Level</span>: <strong id="result-pest-risk" data-i18n="risk_low">Low</strong></div>
+            <div class="conf-meter-track">
+              <div class="conf-meter-fill" id="pest-conf-bar"></div>
+            </div>
+          </div>
+
+          <div style="margin-bottom: 12px;">
+            <h5 style="font-size: 12.5px; font-weight: 800; color: var(--text-dark); margin-bottom: 3px;" data-i18n="lbl_damage">Plant Damage</h5>
+            <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5;" id="result-pest-damage" data-i18n="awaiting_pest_hint">Upload or capture an image.</p>
+          </div>
+
+          <div>
+            <h5 style="font-size: 12.5px; font-weight: 800; color: var(--primary); margin-bottom: 3px;" data-i18n="lbl_control">Recommended Control</h5>
+            <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5;" id="result-pest-control" data-i18n="awaiting_control">Pest care advice will appear here.</p>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 5. CAMERA MONITORING VIEW -->
+    <main class="page-view" id="view-camera">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">📹 <span data-i18n="cam_live_t">Plant Camera</span></h3>
+            <span class="device-status-pill">
+              <span class="status-dot online" id="cam-view-dot"></span>
+              <span id="cam-view-status" data-i18n="online">Online</span>
+            </span>
+          </div>
+
+          <div class="camera-feed-box" id="camera-feed-container">
+            <div class="stream-live-badge">
+              <span class="stream-live-dot"></span>
+              <span data-i18n="badge_live">LIVE</span>
+            </div>
+
+            <div class="stream-flash-badge" id="camera-flash-indicator">
+              <span>💡</span> <span data-i18n="badge_flash_on">LIGHT ON</span>
+            </div>
+
+            <div class="shutter-flash" id="camera-shutter-flash"></div>
+            <img id="cam-live-stream" src="" alt="Live Plant Camera">
+            <div class="camera-placeholder" id="cam-placeholder" style="display: none; color: #cbd5e1; text-align: center; max-width: 420px; padding: 20px;">
+              <div style="font-size: 40px; margin-bottom: 10px;">📷</div>
+              <p style="font-size: 13.5px; line-height: 1.5; color: #e2e8f0; margin-bottom: 14px;" data-i18n="cam_offline_hint">
+                Plant Camera is not connected right now. You can still upload a leaf photo in Disease Check or AI Farm Assistant.
+              </p>
+              <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                <button class="btn btn-primary btn-sm" onclick="app.navigateTo('disease')" data-i18n="cam_go_upload">Upload Leaf Photo</button>
+                <button class="btn btn-outline btn-sm" style="color: #f8fafc; border-color: rgba(248,250,252,0.35);" onclick="cameraModule.startLiveStream()" data-i18n="btn_refresh">Refresh</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="camera-controls">
+            <button class="btn btn-primary" id="btn-capture-scout" onclick="cameraModule.captureAndScout()">
+              <span>📸</span> <span data-i18n="btn_capture_scout">Capture Image</span>
+            </button>
+            <button class="btn btn-outline" id="flash-toggle-btn" onclick="cameraModule.toggleFlash()">
+              <span>💡</span> <span data-i18n="btn_flash_on">Light ON</span>
+            </button>
+            <button class="btn btn-primary" id="btn-auto-scout" onclick="cameraModule.toggleAutoScout()">
+              <span>👁️</span> <span data-i18n="btn_auto_watch_on">Auto-Save Affected Plants: ON</span>
+            </button>
+            <button class="btn btn-outline" onclick="cameraModule.startLiveStream()">
+              <span>🔄</span> <span data-i18n="btn_refresh">Refresh</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div id="live-scout-result-panel" class="card ai-hud-card" style="display: none;"></div>
+
+          <div class="card" id="camera-rules-card">
+            <div class="card-header">
+              <h3 class="card-title">⚙️ <span data-i18n="cam_rules_t">Photo Saving Rule</span></h3>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+              <div style="padding: 12px 14px; background: var(--primary-subtle); border-radius: 9px; border-left: 4px solid var(--primary);">
+                <p style="font-size: 12.5px; color: #065f46; font-weight: 600;" data-i18n="cam_rules_desc">
+                  Photos showing plant disease or pests are saved automatically. Healthy plant photos are not saved.
+                </p>
+              </div>
+              <div class="info-panel" style="display: flex; align-items: center; justify-content: space-between;">
+                <span style="font-size: 13px; font-weight: 700;" data-i18n="cam_auto_3h">3-Hour Auto Check</span>
+                <button class="btn btn-primary btn-sm" id="monitoring-toggle-btn" onclick="cameraModule.toggleMonitoring()" data-i18n="active">Active</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 6. SOIL MONITORING VIEW -->
+    <main class="page-view" id="view-soil">
+      <div class="card" style="margin-bottom: 18px;">
+        <div class="card-header">
+          <h3 class="card-title">🌾 <span data-i18n="soil_crop_card_t">Crop Watering Requirement</span></h3>
+          <span style="font-size: 12.5px; font-weight: 800; color: var(--primary-dark);">
+            <span data-i18n="soil_req_moisture_lbl">Required Moisture</span>: <strong id="soil-req-range">45% – 70%</strong>
+          </span>
+        </div>
+        <div class="grid-2" style="align-items: center;">
+          <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+            <div style="flex: 1; min-width: 220px;">
+              <label for="soil-crop-select" style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 5px;" data-i18n="soil_crop_type_lbl">Crop Type</label>
+              <select id="soil-crop-select" class="chat-input" style="width: 100%;" onchange="soilModule.updateCropConfig(true)">
+                <option value="tomato">Tomato</option>
+                <option value="rice">Rice (Paddy)</option>
+                <option value="wheat">Wheat</option>
+                <option value="corn">Corn (Maize)</option>
+                <option value="potato">Potato</option>
+                <option value="chili">Chili / Pepper</option>
+                <option value="cotton">Cotton</option>
+                <option value="banana">Banana</option>
+                <option value="okra">Okra (Ladies Finger)</option>
+                <option value="onion">Onion</option>
+                <option value="sugarcane">Sugarcane</option>
+                <option value="groundnut">Groundnut (Peanut)</option>
+                <option value="grape">Grape</option>
+                <option value="apple">Apple</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="soil-water-decision" class="info-panel" style="line-height: 1.55; border-left: 4px solid var(--primary);">
+            <div id="soil-water-headline" style="font-size: 14px; font-weight: 800; color: var(--text-dark);">Checking crop watering status...</div>
+            <div id="soil-crop-tip" style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">Select your crop type to see required moisture and watering advice.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card moisture-gauge-box">
+          <h3 class="card-title" style="margin-bottom: 14px;">💧 <span data-i18n="soil_live_t">Current Soil Moisture</span></h3>
+          <div class="circular-gauge" style="--moisture-val: 1;">
+            <div class="gauge-content">
+              <div class="gauge-val" id="soil-gauge-number">--%</div>
+              <div class="gauge-label" data-i18n="soil_vol">Moisture</div>
+            </div>
+          </div>
+          <span class="moisture-status-tag status-optimal" id="soil-status-text">--</span>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">⚠️ <span data-i18n="soil_thresh_t">Watering Alert Level</span></h3>
+          </div>
+          <div style="margin-bottom: 16px;">
+            <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px;">
+              <span data-i18n="soil_alert_below">Alert Below</span>
+              <strong id="threshold-val-display" style="color: var(--danger); font-size: 15px;">30%</strong>
+            </div>
+            <input type="range" id="threshold-slider" min="15" max="60" value="30" style="width: 100%; accent-color: var(--primary);" oninput="soilModule.updateThreshold(this.value)">
+          </div>
+          <div style="padding: 11px; background: var(--danger-light); border-radius: 9px; font-size: 12px; color: var(--danger-dark);" data-i18n="soil_manual_note">
+            You will get an alert when soil moisture drops below this level.
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">🌱 <span data-i18n="soil_tel_t">Soil Moisture Status</span></h3>
+            <span id="soil-trend-pill" style="font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 99px; background: #f1f5f9; color: #334155;" data-i18n="soil_trend_steady">→ Steady</span>
+          </div>
+          <div class="info-panel" style="line-height: 1.85; margin-bottom: 12px;">
+            <div><span data-i18n="lbl_status">Status</span>: <span id="soil-board-live-badge" style="color: #64748b; font-weight: 700;" data-i18n="checking">Checking...</span></div>
+            <div><span data-i18n="soil_range">Recent Range</span>: <strong id="soil-window-stats">--</strong></div>
+            <div><span data-i18n="soil_updated">Last Updated</span>: <strong id="soil-last-updated">--</strong></div>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="btn btn-outline btn-sm" onclick="soilModule.refreshReading()" data-i18n="btn_refresh">Refresh</button>
+            <button class="btn btn-outline btn-sm" onclick="soilModule.calibratePoint('dry')" data-i18n="soil_btn_dry">Mark Dry Soil</button>
+            <button class="btn btn-outline btn-sm" onclick="soilModule.calibratePoint('wet')" data-i18n="soil_btn_wet">Mark Wet Soil</button>
+            <button class="btn btn-outline btn-sm" onclick="soilModule.calibratePoint('reset')" data-i18n="soil_btn_reset">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">📊 <span data-i18n="soil_chart_t">Soil Moisture History</span></h3>
+          <span style="font-size: 12px; color: var(--primary); font-weight: 700;" data-i18n="soil_live_dot">● Every 1 min</span>
+        </div>
+        <div style="height: 290px;">
+          <canvas id="soilFullChart"></canvas>
+        </div>
+      </div>
+    </main>
+
+    <!-- 7. FARM ASSISTANT VIEW -->
+    <main class="page-view" id="view-assistant">
+      <div class="chat-container">
+        <div class="chat-header-bar">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span style="font-size: 20px;">🌿</span>
+            <div>
+              <div style="font-size: 14px; font-weight: 800; color: var(--text-dark);" data-i18n="chat_title">AgriNova Farm Assistant</div>
+              <div style="font-size: 11px; color: var(--primary-dark); font-weight: 600;" data-i18n="chat_sub">Connected to Soil Moisture &amp; Plant Camera • Crop Care Help</div>
+            </div>
+          </div>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="assistantModule.scanLiveCamera()" data-i18n="chat_btn_scan_cam">📸 Check Camera</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="assistantModule.clearHistory()" data-i18n="chat_btn_clear">🗑️ Clear</button>
+          </div>
+        </div>
+
+        <div class="chat-messages" id="chat-messages">
+          <div class="chat-bubble bot" id="chat-welcome-bubble" data-i18n="chat_welcome">
+            👋 Hello! Ask me about your crops, soil moisture, plant diseases, pests, watering, or attach a leaf photo for instant care advice.
+          </div>
+        </div>
+
+        <div class="chat-chips" id="chat-quick-chips">
+          <button class="chip" onclick="assistantModule.sendQuickPrompt(i18n.t('chip_farm_status'))" data-i18n="chip_farm_status">📊 Farm Summary</button>
+          <button class="chip" onclick="assistantModule.sendQuickPrompt(i18n.t('chip_early_blight'))" data-i18n="chip_early_blight">🍅 Early Blight</button>
+          <button class="chip" onclick="assistantModule.sendQuickPrompt(i18n.t('chip_irrigation'))" data-i18n="chip_irrigation">💧 Watering Guide</button>
+          <button class="chip" onclick="assistantModule.sendQuickPrompt(i18n.t('chip_deficiencies'))" data-i18n="chip_deficiencies">🌱 Soil Nutrients</button>
+          <button class="chip" onclick="assistantModule.sendQuickPrompt(i18n.t('chip_organic_spray'))" data-i18n="chip_organic_spray">🌿 Organic Spray</button>
+        </div>
+
+        <form class="chat-input-bar" id="chat-form" onsubmit="assistantModule.handleSend(event)">
+          <input type="file" id="chat-image-input" accept="image/*" style="display: none;" onchange="assistantModule.handleImageUpload(this)">
+          <button type="button" class="btn btn-outline btn-sm" title="Attach Plant Photo" onclick="document.getElementById('chat-image-input').click()">📷</button>
+          <button type="button" id="chat-voice-btn" class="btn btn-outline btn-sm" title="Voice Input" onclick="assistantModule.toggleVoiceInput()">🎤</button>
+          <input type="text" id="chat-input" class="chat-input" data-i18n-placeholder="chat_placeholder" placeholder="Ask about your crops, watering, pests, or attach a photo..." autocomplete="off">
+          <button type="submit" class="btn btn-primary" data-i18n="btn_send">Send</button>
+        </form>
+      </div>
+    </main>
+
+    <!-- 8. NOTIFICATIONS VIEW -->
+    <main class="page-view" id="view-notifications">
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">🔔 <span data-i18n="alerts_t">Farm Notifications</span></h3>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="btn btn-outline btn-sm" onclick="app.navigateTo('settings')" data-i18n="mob_alert_setup_btn">📱 Mobile Alerts</button>
+            <button class="btn btn-outline btn-sm" onclick="app.clearNotifications()" data-i18n="btn_clear">Clear All</button>
+          </div>
+        </div>
+        <div class="notif-list" id="notif-container"></div>
+      </div>
+    </main>
+
+    <!-- 9. FARM PROFILE & SETTINGS VIEW -->
+    <main class="page-view" id="view-settings">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">🌾 <span data-i18n="profile_t">Crop &amp; Field Registration</span></h3>
+            <span class="badge-pill" style="background:var(--primary-light); color:var(--primary-dark); padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700;" data-i18n="db_synced">Saved</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;">
+            <div>
+              <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px;" data-i18n="lbl_user">Username</label>
+              <input type="text" id="prof-username" class="chat-input" style="width: 100%; opacity: 0.7;" readonly>
+            </div>
+            <div>
+              <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px;" data-i18n="lbl_name">Full Name</label>
+              <input type="text" id="prof-fullname" class="chat-input" style="width: 100%;">
+            </div>
+            <div>
+              <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px;" data-i18n="lbl_email">Email</label>
+              <input type="email" id="prof-email" class="chat-input" style="width: 100%;" data-i18n-placeholder="ph_email" placeholder="farmer@example.com">
+            </div>
+            <div>
+              <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px;" data-i18n="lbl_phone">Phone</label>
+              <input type="text" id="prof-phone" class="chat-input" style="width: 100%;" placeholder="+91 98765 43210">
+            </div>
+            <div>
+              <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px;" data-i18n="lbl_farm_name">Farm Name</label>
+              <input type="text" id="prof-farmname" class="chat-input" style="width: 100%;" data-i18n-placeholder="ph_farm_name" placeholder="Green Valley Farm">
+            </div>
+            <div>
+              <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px;" data-i18n="lbl_farm_location">Village / Location</label>
+              <input type="text" id="prof-farmlocation" class="chat-input" style="width: 100%;" placeholder="Coimbatore, TN">
+            </div>
+            <div>
+              <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px;" data-i18n="lbl_farm_size">Farm Size (Acres)</label>
+              <input type="number" step="0.1" min="0" id="prof-farmsize" class="chat-input" style="width: 100%;" placeholder="5.0">
+            </div>
+            <div>
+              <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px;" data-i18n="lbl_soil_type">Soil Type</label>
+              <input type="text" id="prof-soiltype" class="chat-input" style="width: 100%;" placeholder="Red Loam / Clay">
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px;" data-i18n="lbl_primary_crops">Registered Crops / Fields (comma-separated)</label>
+              <input type="text" id="prof-crops" class="chat-input" style="width: 100%;" placeholder="Tomato Field, Bell Pepper Plot, Potato">
+            </div>
+          </div>
+          <button class="btn btn-primary" style="width: 100%; margin-top: 14px;" onclick="authModule.saveProfile()" data-i18n="btn_save_profile">Save Farm Profile</button>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 18px;">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">🔗 <span data-i18n="settings_t">System Connection</span></h3>
+            </div>
+            <div class="info-panel" style="line-height: 1.9; margin-bottom: 14px;">
+              <div>🌐 <span data-i18n="settings_t">System Connection</span>: <strong id="sys-conn-status" style="color:#059669;" data-i18n="connected">Connected</strong></div>
+              <div>📷 <span data-i18n="top_cam">Plant Camera</span>: <strong id="sys-cam-status">--</strong></div>
+              <div>💧 <span data-i18n="top_soil">Soil Moisture</span>: <strong id="sys-soil-status">--</strong></div>
+              <div>🌱 <span data-i18n="dash_npk_t">Soil Nutrient Information</span>: <strong style="color:var(--warning);" data-i18n="not_connected">Not Connected</strong></div>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+              <div>
+                <label style="font-size: 12.5px; font-weight: 700; display: block; margin-bottom: 5px;" data-i18n="lbl_cam_ip">Camera Connection</label>
+                <input type="text" id="setting-cam-ip" class="chat-input" value="10.227.27.117" style="width: 100%;">
+              </div>
+              <button class="btn btn-primary" onclick="app.saveSettings()" data-i18n="btn_save">Save Connection</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">📱 <span data-i18n="mob_alert_t">Mobile Disease &amp; Pest Alerts</span></h3>
+              <span class="badge-pill" id="mobile-alert-badge" style="background: var(--primary-subtle); color: var(--primary-dark);" data-i18n="active">Active</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 11px;">
+              <label style="display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 700; cursor: pointer;">
+                <input type="checkbox" id="mobile-alert-enabled" checked style="width: 16px; height: 16px; accent-color: var(--primary);">
+                <span data-i18n="mob_alert_enable">Send instant alert to mobile when disease or pest is detected</span>
+              </label>
+
+              <div>
+                <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px;" data-i18n="mob_push_topic_lbl">Mobile Push Channel (ntfy Topic — Free Phone App / Browser)</label>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                  <input type="text" id="mobile-push-topic" class="chat-input" style="width: 100%;" placeholder="agrinova-alerts">
+                  <button type="button" class="btn btn-outline btn-sm" onclick="app.copyMobilePushLink()" title="Copy Link">📋</button>
+                  <a id="mobile-push-open-link" href="https://ntfy.sh" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm" data-i18n="mob_open_channel">Open</a>
+                </div>
+                <p style="font-size: 11.5px; color: var(--text-muted); margin-top: 4px;" data-i18n="mob_push_hint">Install the free ntfy app on your phone and subscribe to this topic (or tap Open) to get instant mobile alerts.</p>
+              </div>
+
+              <div>
+                <label style="font-size: 12px; font-weight: 700; display: block; margin-bottom: 4px;" data-i18n="mob_webhook_lbl">Optional SMS / WhatsApp Gateway URL</label>
+                <input type="url" id="mobile-webhook-url" class="chat-input" style="width: 100%;" placeholder="https://your-sms-gateway/send?phone={phone}&msg={message}">
+              </div>
+
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-primary btn-sm" onclick="app.saveMobileAlertConfig()" data-i18n="mob_save_btn">Save Mobile Alerts</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="app.testMobileAlert()" data-i18n="mob_test_btn">Send Test Alert</button>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-enable-browser-push" onclick="app.enableBrowserNotifications(true)" data-i18n="mob_browser_btn">Enable Phone Push</button>
+              </div>
+
+              <div id="mobile-alert-logs-list" class="info-panel" style="font-size: 12px; line-height: 1.6;">
+                No mobile alerts sent yet.
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">📦 <span data-i18n="pkg_download_t">Project &amp; Viva Files Download</span></h3>
+              <span class="badge-pill" style="background: var(--primary-subtle); color: var(--primary-dark);">ZIP</span>
+            </div>
+            <p style="font-size: 12.5px; color: var(--text-muted); line-height: 1.55; margin-bottom: 12px;" data-i18n="pkg_download_desc">
+              Download the complete AgriNova source code, database, AI model config, hardware firmware, deployment files, and Viva Study Guide as one ZIP archive.
+            </p>
+            <button type="button" class="btn btn-primary" id="btn-download-viva-zip" style="width: 100%;" onclick="app.downloadProjectPackage()" data-i18n="btn_download_zip">📦 Download Project ZIP</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+  </div>
+
+  <!-- Soil Nutrient Information Modal -->
+  <div id="npk-modal" style="display: none; position: fixed; inset: 0; background: rgba(4, 14, 10, 0.72); z-index: 1000; align-items: center; justify-content: center;">
+    <div class="modal-card">
+      <h3 style="color: var(--warning); margin-bottom: 12px; font-weight: 800;">🌱 <span data-i18n="dash_npk_t">Soil Nutrient Information</span></h3>
+      <div style="background: var(--warning-light); padding: 10px 12px; border-radius: 8px; font-size: 12.5px; color: var(--warning-text); margin-bottom: 12px;">
+        <strong data-i18n="npk_banner">Soil Nutrient Information is not connected yet.</strong>
+      </div>
+      <div class="info-panel" style="line-height: 1.8; margin-bottom: 14px;">
+        <div>🌱 <span data-i18n="npk_simple_desc">Nitrogen, Phosphorus, and Potassium readings will appear here once nutrient monitoring is added to your farm.</span></div>
+      </div>
+      <div style="text-align: right;">
+        <button class="btn btn-primary" onclick="npkModule.closeModal()" data-i18n="btn_close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Saved Image Confirmation Modal -->
+  <div id="delete-image-modal" style="display: none; position: fixed; inset: 0; background: rgba(4, 14, 10, 0.72); z-index: 1050; align-items: center; justify-content: center;" onclick="if (event.target === this) detectionModule.cancelDeleteImage();">
+    <div class="modal-card" style="max-width: 400px;">
+      <h3 style="color: #dc2626; margin-bottom: 10px; font-weight: 800;">🗑️ <span data-i18n="btn_delete">Delete</span></h3>
+      <p id="delete-modal-msg" style="font-size: 14px; color: var(--text-dark); line-height: 1.55; margin-bottom: 18px;" data-i18n="confirm_delete_msg">Are you sure you want to delete this image?</p>
+      <div style="display: flex; justify-content: flex-end; gap: 10px;">
+        <button type="button" class="btn btn-outline" id="btn-cancel-delete" onclick="detectionModule.cancelDeleteImage()" data-i18n="btn_cancel">Cancel</button>
+        <button type="button" class="btn" id="btn-confirm-delete" onclick="detectionModule.confirmDeleteImage()" style="background: #dc2626; color: #fff;" data-i18n="btn_confirm_delete">Confirm Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JavaScript Modules -->
+  <script src="js/i18n.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/camera.js"></script>
+  <script src="js/soil.js"></script>
+  <script src="js/detection.js"></script>
+  <script src="js/assistant.js"></script>
+  <script src="js/npk.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

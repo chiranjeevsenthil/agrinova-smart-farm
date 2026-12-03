@@ -1,0 +1,27 @@
+{
+  "camera": {
+    "ip": "10.227.27.117",
+    "port": 80,
+    "auto_capture_interval_hours": 3,
+    "monitoring_active": true
+  },
+  "soil": {
+    "moisture_threshold": 30,
+    "adc_dry": 3200,
+    "adc_wet": 1400,
+    "sensor_pin": "ADC1 (Safe 3.3V)"
+  },
+  "server": {
+    "host": "0.0.0.0",
+    "port": 5000,
+    "cors_allowed_origins": "*"
+  },
+  "storage": {
+    "diseased_crops_dir": "uploads/diseased_crops",
+    "discard_healthy": true
+  },
+  "npk_future": {
+    "enabled": false,
+    "status_banner": "NPK SENSOR NOT CONNECTED – FUTURE INTEGRATION"
+  }
+}

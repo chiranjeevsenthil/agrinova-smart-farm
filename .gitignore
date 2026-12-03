@@ -1,0 +1,31 @@
+# Local Python environments & caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Local SQLite database & WAL files (initialized cleanly on cloud startup)
+database/*.db
+database/*.db-wal
+database/*.db-shm
+database/*.sqlite
+database/*.sqlite3
+
+# Local tunnel binary, logs, and packaging artifacts
+cloudflared.exe
+Viva_Study_Package/
+AgriNova_Viva_Package.zip
+test_com4_listen.ps1
+*.log
+*.tmp
+
+# Uploaded crop images (keep folder via .gitkeep)
+uploads/diseased_crops/*
+!uploads/diseased_crops/.gitkeep
+!uploads/diseased_crops/README.txt
+
+# Environment secrets
+.env
+.env.local
