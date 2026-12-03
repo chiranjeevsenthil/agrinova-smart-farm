@@ -1,6 +1,6 @@
 {
   "camera": {
-    "ip": "10.227.27.117",
+    "ip": "10.224.157.117",
     "port": 80,
     "auto_capture_interval_hours": 3,
     "monitoring_active": true

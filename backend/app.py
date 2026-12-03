@@ -280,7 +280,7 @@ def get_system_status():
     cam_online = False
     cam_uptime = 0
 
-    # 1. Verify ESP32-CAM live over Wi-Fi
+    # 1. Verify ESP32-CAM live over Wi-Fi (or active cloud hardware bridge)
     try:
         req = urllib.request.Request(f"http://{cam_ip}/status")
         with urllib.request.urlopen(req, timeout=0.9) as resp:
@@ -289,7 +289,11 @@ def get_system_status():
                 cam_online = True
                 cam_uptime = cam_data.get("uptime_sec", 0)
     except Exception:
-        cam_online = False
+        bridge = stream_hub.get_bridge_snapshot()
+        if bridge:
+            cam_online = True
+            cam_uptime = bridge.get("uptime_sec", 0)
+            cam_ip = bridge.get("ip", cam_ip)
 
     # 2. Soil Board Status (Check live cache or reading within last 180 seconds for 1-minute cadence)
     recent_soil = db.get_recent_soil_readings(limit=1)
@@ -362,6 +366,19 @@ def check_hardware_connections():
         cam_info["port_81_stream"] = "online"
     except Exception:
         cam_info["port_81_stream"] = "offline"
+
+    if cam_info["port_80_status"] == "offline":
+        bridge = stream_hub.get_bridge_snapshot()
+        if bridge:
+            cam_info["ip"] = bridge.get("ip", cam_ip)
+            cam_info["port_80_status"] = "online"
+            cam_info["port_81_stream"] = "online" if stream_hub.get_fresh_frame(max_age=18.0) else "offline"
+            cam_info["latency_ms"] = bridge.get("latency_ms")
+            cam_info["uptime_sec"] = bridge.get("uptime_sec", 0)
+            cam_info["rssi_dbm"] = bridge.get("rssi_dbm")
+            cam_info["ssid"] = bridge.get("ssid", "")
+            if bridge.get("sensor_pid"):
+                cam_info["sensor_pid"] = bridge["sensor_pid"]
 
     recent_soil = db.get_recent_soil_readings(limit=1)
     soil_row = recent_soil[0] if recent_soil else None
@@ -855,7 +872,7 @@ def trigger_camera_capture():
             image_bytes = resp.read()
             return Response(image_bytes, mimetype="image/jpeg")
     except Exception as e:
-        frame = stream_hub.get_fresh_frame(max_age=2.0)
+        frame = stream_hub.get_fresh_frame(max_age=15.0)
         if frame:
             return Response(frame, mimetype="image/jpeg")
         return jsonify({"status": "error", "message": f"Could not reach ESP32-CAM at {cam_ip}: {str(e)}"}), 502
@@ -1022,6 +1039,35 @@ class CameraStreamHub:
         self.last_defect_capture_ts = 0.0
         self.auto_defect_seq = 0
         self.last_auto_defect = None
+        self.bridge_ts = 0.0
+        self.bridge_status = {}
+        self.pending_flash = None
+
+    def is_bridge_online(self, max_age=18.0):
+        with self.lock:
+            return self.bridge_ts > 0 and (time.time() - self.bridge_ts) <= max_age
+
+    def get_bridge_snapshot(self, max_age=18.0):
+        with self.lock:
+            if self.bridge_ts > 0 and (time.time() - self.bridge_ts) <= max_age:
+                return dict(self.bridge_status)
+            return None
+
+    def queue_flash(self, state):
+        with self.lock:
+            self.pending_flash = str(state)
+
+    def push_bridge(self, jpg_bytes=None, status_info=None):
+        with self.lock:
+            self.bridge_ts = time.time()
+            if isinstance(status_info, dict):
+                self.bridge_status = dict(status_info)
+            flash_cmd = self.pending_flash
+            self.pending_flash = None
+            clients = self.active_clients
+        if jpg_bytes:
+            self._publish(jpg_bytes)
+        return {"active_clients": clients, "flash_cmd": flash_cmd}
 
     def ensure_worker(self):
         with self.lock:
@@ -1097,7 +1143,10 @@ class CameraStreamHub:
                 if self.active_clients == 0 and (time.time() - self.last_client_ts) > 12.0:
                     self.worker_running = False
                     return
-            cam_ip = db.get_setting("camera_ip", config.get("camera", {}).get("ip", "10.227.27.117"))
+            if self.is_bridge_online(max_age=8.0):
+                time.sleep(0.25)
+                continue
+            cam_ip = db.get_setting("camera_ip", config.get("camera", {}).get("ip", "10.224.157.117"))
             try:
                 with urllib.request.urlopen(f"http://{cam_ip}:81/stream", timeout=5.0) as resp:
                     buf = bytearray()
@@ -1176,16 +1225,49 @@ def proxy_camera_stream():
         headers={"Cache-Control": "no-store, no-cache, must-revalidate", "X-Accel-Buffering": "no"}
     )
 
+@app.route("/api/camera/bridge/push", methods=["POST"])
+def push_camera_bridge():
+    """Accepts live camera status + JPEG frame from the local hardware relay for cloud streaming."""
+    import base64
+
+    jpg_bytes = None
+    status_info = None
+    if request.content_type and "application/json" in request.content_type:
+        data = request.get_json(silent=True) or {}
+        status_info = data.get("status")
+        b64 = data.get("frame_b64")
+        if b64:
+            try:
+                jpg_bytes = base64.b64decode(b64)
+            except Exception:
+                jpg_bytes = None
+    else:
+        raw = request.get_data()
+        if raw and len(raw) >= 200:
+            jpg_bytes = raw
+        hdr = request.headers.get("X-Cam-Status", "")
+        if hdr:
+            try:
+                status_info = json.loads(hdr)
+            except Exception:
+                status_info = None
+
+    res = stream_hub.push_bridge(jpg_bytes=jpg_bytes, status_info=status_info)
+    return jsonify({"status": "success", **res})
+
 @app.route("/api/camera/flash", methods=["GET"])
 def trigger_camera_flash():
     """Toggles ESP32-CAM Flash LED (0=Off, 1=On)."""
     state = request.args.get("state", "0")
-    cam_ip = db.get_setting("camera_ip", config.get("camera", {}).get("ip", "10.23.203.117"))
+    cam_ip = db.get_setting("camera_ip", config.get("camera", {}).get("ip", "10.224.157.117"))
     try:
         req = urllib.request.Request(f"http://{cam_ip}/flash?state={state}")
         with urllib.request.urlopen(req, timeout=3.5) as resp:
             return jsonify({"status": "success", "flash_state": str(state)})
     except Exception as e:
+        if stream_hub.is_bridge_online():
+            stream_hub.queue_flash(state)
+            return jsonify({"status": "success", "flash_state": str(state), "bridged": True})
         return jsonify({"status": "error", "message": f"Flash toggle error: {str(e)}"}), 502
 
 @app.route("/api/camera/auto_defect", methods=["GET"])
@@ -1228,7 +1310,7 @@ def live_camera_scout():
             with urllib.request.urlopen(req, timeout=5.0) as resp:
                 image_bytes = resp.read()
         except Exception as e:
-            image_bytes = stream_hub.get_fresh_frame(max_age=3.0)
+            image_bytes = stream_hub.get_fresh_frame(max_age=15.0)
             if not image_bytes:
                 return jsonify({
                     "status": "error",
