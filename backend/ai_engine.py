@@ -740,8 +740,8 @@ class AgriNovaAIEngine:
 
     def _predict_probs_tta(self, img_pil, np_bgr, foliage_mask):
         """
-        Runs 4-view Batched Test-Time Augmentation (Original, Flip, Foliage-ROI, Light-Normalized ROI)
-        in a single forward pass for higher field accuracy and lighting invariance.
+        Runs 4-view Test-Time Augmentation (Original, Flip, Foliage-ROI, Light-Normalized ROI)
+        sequentially under inference_mode to keep peak RAM low on constrained cloud containers.
         """
         roi_img = self._extract_foliage_roi(img_pil, foliage_mask)
         norm_bgr = self._normalize_camera_lighting(np_bgr)
@@ -749,14 +749,21 @@ class AgriNovaAIEngine:
         norm_roi = self._extract_foliage_roi(norm_pil, foliage_mask)
         flip_img = img_pil.transpose(Image.FLIP_LEFT_RIGHT)
 
-        views = [img_pil, flip_img, roi_img, norm_roi]
-        weights = torch.tensor([0.30, 0.20, 0.30, 0.20], dtype=torch.float32).unsqueeze(1)
+        views_and_weights = [
+            (img_pil, 0.30),
+            (flip_img, 0.20),
+            (roi_img, 0.30),
+            (norm_roi, 0.20),
+        ]
 
-        inputs = self.processor(images=views, return_tensors="pt")
-        with torch.no_grad():
-            outputs = self.model(**inputs)
-            view_probs = torch.softmax(outputs.logits, dim=-1)
-            probs = torch.sum(view_probs * weights, dim=0)
+        probs = None
+        with torch.inference_mode():
+            for view_img, w in views_and_weights:
+                inputs = self.processor(images=[view_img], return_tensors="pt")
+                outputs = self.model(**inputs)
+                view_p = torch.softmax(outputs.logits[0], dim=-1) * w
+                probs = view_p if probs is None else (probs + view_p)
+                del inputs, outputs, view_p
         return probs
 
     def classify_disease(self, image_input, crop_hint=None):

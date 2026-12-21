@@ -19,10 +19,10 @@ from concurrent.futures import ThreadPoolExecutor
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(line_buffering=True)
 
-CLOUD_URL = os.environ.get("AGRINOVA_CLOUD_URL", "https://agrinova-web-production.up.railway.app").rstrip("/")
+CLOUD_URL = os.environ.get("AGRINOVA_CLOUD_URL", "https://agrinova-smart-farm.onrender.com").rstrip("/")
 LOCAL_URL = os.environ.get("AGRINOVA_LOCAL_URL", "http://127.0.0.1:5000").rstrip("/")
 DEFAULT_CAM_IP = os.environ.get("AGRINOVA_CAM_IP", "10.189.226.117")
-UPLOAD_WORKERS = 6
+UPLOAD_WORKERS = 2
 
 _parsed_cloud = urllib.parse.urlparse(CLOUD_URL)
 CLOUD_HOST = _parsed_cloud.netloc
