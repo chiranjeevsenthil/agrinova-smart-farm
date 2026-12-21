@@ -2447,6 +2447,43 @@ def test_mobile_alert():
         "recent_logs": db.get_recent_mobile_alert_logs(limit=10)
     })
 
+@app.route("/api/mobile-alerts/send", methods=["POST"])
+def send_custom_phone_alert():
+    """Sends a custom alert written in the website directly to connected phone notification channels."""
+    from mobile_notifier import send_custom_mobile_alert
+
+    current_user = _get_current_user()
+    if not current_user:
+        return jsonify({"status": "error", "message": "Please sign in to send phone alerts."}), 401
+
+    data = request.get_json(silent=True) or {}
+    title = (data.get("title") or "AgriNova Farm Alert").strip()[:100]
+    message = (data.get("message") or "").strip()[:500]
+    if not message:
+        return jsonify({"status": "error", "message": "Please enter an alert message to send."}), 400
+
+    if "push_topic" in data and str(data.get("push_topic") or "").strip():
+        db.set_setting("mobile_push_topic", str(data.get("push_topic")).strip())
+    if "webhook_url" in data:
+        db.set_setting("mobile_webhook_url", str(data.get("webhook_url") or "").strip())
+    db.set_setting("mobile_alerts_enabled", "true")
+
+    user_phone = (data.get("phone") or (current_user.get("profile") or {}).get("phone", "") or "").strip()
+    db.insert_notification("alert", title, message)
+    db.insert_user_activity(current_user["id"], "phone_alert", f"Sent phone alert: {title}", _client_ip())
+    results = send_custom_mobile_alert(
+        title=title,
+        message=message,
+        phone=user_phone,
+        push_topic=data.get("push_topic", ""),
+        webhook_url=data.get("webhook_url", "")
+    ) or []
+    return jsonify({
+        "status": "success",
+        "results": results,
+        "recent_logs": db.get_recent_mobile_alert_logs(limit=10)
+    })
+
 # ========================================================
 # 6. SETTINGS ENDPOINTS
 # ========================================================
@@ -2478,55 +2515,6 @@ def health_check():
         "service": "AgriNova Smart Farm Care",
         "ai_loaded": bool(ai_engine.is_loaded)
     })
-
-@app.route("/api/project/download-package", methods=["GET"])
-def download_project_package():
-    """Downloads the packaged AgriNova Viva project ZIP for signed-in users."""
-    import io
-    import zipfile
-
-    user = _get_current_user()
-    if not user:
-        return jsonify({"status": "error", "message": "Please sign in to download the project package."}), 401
-    db.insert_user_activity(user["id"], "package_download", "Downloaded AgriNova_Viva_Package.zip", _client_ip())
-
-    pkg_path = os.path.join(BASE_DIR, "AgriNova_Viva_Package.zip")
-    if os.path.isfile(pkg_path):
-        return send_file(
-            pkg_path,
-            as_attachment=True,
-            download_name="AgriNova_Viva_Package.zip",
-            mimetype="application/zip"
-        )
-
-    # Cloud-container fallback: build clean ZIP on the fly from active codebase
-    buf = io.BytesIO()
-    include_dirs = ("backend", "frontend", "database", "hardware", "config", "documentation", "ai_models")
-    include_files = ("wsgi.py", "requirements.txt", "Dockerfile", "Procfile", "render.yaml", "start_agrinova.bat", "start_agrinova_public.bat")
-    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-        for fname in include_files:
-            fpath = os.path.join(BASE_DIR, fname)
-            if os.path.isfile(fpath):
-                zf.write(fpath, f"AgriNova_Package/{fname}")
-        for dname in include_dirs:
-            dpath = os.path.join(BASE_DIR, dname)
-            if not os.path.isdir(dpath):
-                continue
-            for root_d, dirs, files in os.walk(dpath):
-                dirs[:] = [d for d in dirs if d != "__pycache__"]
-                for fn in files:
-                    if fn.endswith((".pyc", ".db-wal", ".db-shm")) or fn == "agrinova.db":
-                        continue
-                    full_f = os.path.join(root_d, fn)
-                    rel_f = os.path.relpath(full_f, BASE_DIR)
-                    zf.write(full_f, f"AgriNova_Package/{rel_f}")
-    buf.seek(0)
-    return send_file(
-        buf,
-        as_attachment=True,
-        download_name="AgriNova_Viva_Package.zip",
-        mimetype="application/zip"
-    )
 
 @app.route("/api/npk/status", methods=["GET"])
 def get_npk_status():

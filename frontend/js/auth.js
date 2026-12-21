@@ -49,26 +49,48 @@ const authModule = {
     const signBtn = document.getElementById('ln-signin-btn');
     const regBtn = document.getElementById('ln-register-btn');
     const heroBtn = document.getElementById('ln-workspace-btn');
+    const liveBtn = document.getElementById('ln-live-btn');
+    const mSignBtn = document.getElementById('ln-m-signin-btn');
+    const mRegBtn = document.getElementById('ln-m-register-btn');
     if (signBtn) {
-      signBtn.textContent = signedIn ? 'Sign Out' : (window.i18n ? i18n.t('btn_signin') : 'Sign In');
+      signBtn.textContent = signedIn ? 'Sign Out' : 'Log in';
       signBtn.onclick = signedIn ? () => this.logout(false) : () => this.openModal('login');
     }
     if (regBtn) {
-      regBtn.textContent = signedIn ? 'Open Workspace →' : (window.i18n ? i18n.t('btn_register') : 'Get Started');
+      regBtn.textContent = signedIn ? 'Open Workspace' : 'Get Started';
       regBtn.onclick = signedIn ? () => this.enterWorkspace() : () => this.openModal('register');
     }
     if (heroBtn) {
-      heroBtn.textContent = signedIn ? 'Open Farm Workspace →' : 'Open Farm Workspace';
-      heroBtn.onclick = signedIn ? () => this.enterWorkspace() : () => this.openModal('login');
+      heroBtn.textContent = signedIn ? 'Open Farm Dashboard' : 'Open Farm Portal';
+      heroBtn.onclick = signedIn ? () => this.enterWorkspace() : () => this.openModal('register');
+    }
+    if (liveBtn) {
+      liveBtn.onclick = (e) => {
+        e.preventDefault();
+        this.enterWorkspaceTo('soil');
+      };
+    }
+    if (mSignBtn) {
+      mSignBtn.textContent = signedIn ? 'Sign Out' : 'Log in';
+      mSignBtn.onclick = signedIn ? () => this.logout(false) : () => this.openModal('login');
+    }
+    if (mRegBtn) {
+      mRegBtn.textContent = signedIn ? 'Open Workspace' : 'Get Started';
+      mRegBtn.onclick = signedIn ? () => this.enterWorkspace() : () => this.openModal('register');
     }
   },
 
-  enterWorkspace() {
+  enterWorkspaceTo(pageId) {
+    this.pendingPage = pageId || null;
     if (this.user && this.token) {
       this.onAuthenticated(this.user, true);
     } else {
       this.openModal('login');
     }
+  },
+
+  enterWorkspace() {
+    this.enterWorkspaceTo(null);
   },
 
   openLanding() {
@@ -393,6 +415,11 @@ const authModule = {
     }
     if (window.soilModule && window.soilModule.fetchLiveSoilData) {
       window.soilModule.fetchLiveSoilData();
+    }
+    if (this.pendingPage && window.app && window.app.navigateTo) {
+      const target = this.pendingPage;
+      this.pendingPage = null;
+      window.app.navigateTo(target);
     }
 
     const overlay = document.getElementById('auth-overlay');

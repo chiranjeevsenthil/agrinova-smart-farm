@@ -258,10 +258,12 @@ const app = {
 
     const toast = document.createElement('div');
     toast.style.cssText = `
-      background: #2e7d32;
+      background: rgba(18, 20, 26, 0.92);
+      backdrop-filter: blur(12px);
       color: #ffffff;
-      padding: 12px 20px;
-      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 10px 18px;
+      border-radius: 999px;
       font-size: 13px;
       font-weight: 500;
       box-shadow: 0 4px 16px rgba(0,0,0,0.15);
@@ -527,26 +529,37 @@ const app = {
         badge.style.background = data.enabled ? 'var(--primary-subtle)' : 'var(--bg-elevated)';
         badge.style.color = data.enabled ? 'var(--primary-dark)' : 'var(--text-muted)';
       }
+
+      const aTopic = document.getElementById('alerts-push-topic');
+      const aLink = document.getElementById('alerts-push-open-link');
+      const aBadge = document.getElementById('alerts-phone-badge');
+      if (aTopic) aTopic.textContent = data.push_topic || 'agrinova-alerts';
+      if (aLink && data.push_url) aLink.href = data.push_url;
+      if (aBadge) {
+        aBadge.textContent = data.enabled ? 'Phone Push Ready' : 'Alerts Paused';
+        aBadge.style.background = data.enabled ? 'var(--primary-subtle)' : 'var(--bg-elevated)';
+        aBadge.style.color = data.enabled ? 'var(--primary-dark)' : 'var(--text-muted)';
+      }
       this.renderMobileAlertLogs(data.recent_logs || []);
     } catch (e) {}
   },
 
   renderMobileAlertLogs(logs) {
-    const box = document.getElementById('mobile-alert-logs-list');
-    if (!box) return;
-    if (!logs || logs.length === 0) {
-      box.textContent = 'No mobile alerts dispatched yet. Alerts auto-send when a disease or pest is detected.';
-      return;
-    }
-    box.innerHTML = logs.slice(0, 4).map(l => {
-      const ok = l.status === 'sent';
-      const icon = ok ? '✅' : '⚠️';
-      const ch = l.channel === 'mobile_push' ? 'Mobile Push' : (l.channel === 'sms' ? 'SMS' : 'Gateway');
-      return `<div style="display:flex; justify-content:space-between; gap:8px; padding:3px 0; border-bottom:1px solid var(--border);">
-        <span>${icon} <strong>${ch}</strong> — ${l.title}</span>
-        <span style="color:var(--text-muted); white-space:nowrap;">${l.time_label || ''}</span>
-      </div>`;
-    }).join('');
+    const html = (!logs || logs.length === 0)
+      ? 'No mobile alerts dispatched yet. Use "Send to Phone" or trigger a field check.'
+      : logs.slice(0, 5).map(l => {
+          const ok = l.status === 'sent';
+          const icon = ok ? '✅' : '⚠️';
+          const ch = l.channel === 'mobile_push' ? 'Mobile Push' : (l.channel === 'sms' ? 'SMS' : 'Gateway');
+          return `<div style="display:flex; justify-content:space-between; gap:8px; padding:4px 0; border-bottom:1px solid var(--border);">
+            <span>${icon} <strong>${ch}</strong> — ${l.title}</span>
+            <span style="color:var(--text-muted); white-space:nowrap;">${l.time_label || ''}</span>
+          </div>`;
+        }).join('');
+    ['mobile-alert-logs-list', 'alerts-delivery-logs'].forEach(id => {
+      const box = document.getElementById(id);
+      if (box) box.innerHTML = html;
+    });
   },
 
   async saveMobileAlertConfig() {
@@ -604,48 +617,79 @@ const app = {
   },
 
   copyMobilePushLink() {
-    const url = document.getElementById('mobile-push-open-link')?.href || '';
+    const url = document.getElementById('mobile-push-open-link')?.href
+      || document.getElementById('alerts-push-open-link')?.href || '';
     if (!url) return;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(() => {
-        this.showToast('📋 Mobile push link copied! Open it on your phone.');
+        this.showToast('📋 Phone push link copied! Open it in ntfy or your mobile browser.');
       }).catch(() => this.showToast(url));
     } else {
       this.showToast(url);
     }
   },
 
-  async downloadProjectPackage() {
-    if (!window.authModule || !window.authModule.token) {
-      this.showToast('Please sign in first to download the project package.');
+  copyAlertsTopic() {
+    const topic = (document.getElementById('alerts-push-topic')?.textContent || '').trim();
+    if (!topic) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(topic).then(() => {
+        this.showToast(`📋 Topic "${topic}" copied! Paste it into the ntfy app on your phone.`);
+      }).catch(() => this.showToast(topic));
+    } else {
+      this.showToast(topic);
+    }
+  },
+
+  fillPhoneAlertPreset(title, message) {
+    const tEl = document.getElementById('phone-alert-title');
+    const mEl = document.getElementById('phone-alert-msg');
+    if (tEl) tEl.value = title;
+    if (mEl) mEl.value = message;
+  },
+
+  async sendCustomPhoneAlert() {
+    const title = (document.getElementById('phone-alert-title')?.value || 'AgriNova Farm Alert').trim();
+    const message = (document.getElementById('phone-alert-msg')?.value || '').trim();
+    const push_topic = (document.getElementById('mobile-push-topic')?.value || '').trim();
+    const webhook_url = (document.getElementById('mobile-webhook-url')?.value || '').trim();
+    const phone = (document.getElementById('prof-phone')?.value || '').trim();
+
+    if (!message) {
+      this.showToast('⚠️ Enter an alert message to send to your phone.');
+      document.getElementById('phone-alert-msg')?.focus();
       return;
     }
-    this.showToast('📦 Preparing AgriNova_Viva_Package.zip download...');
+
+    const btn = document.getElementById('btn-send-phone-alert');
+    if (btn) btn.disabled = true;
+    this.showToast('📤 Sending alert to your phone...');
     try {
-      const res = await fetch('/api/project/download-package', {
-        headers: window.authModule.getAuthHeaders()
+      const hdrs = window.authModule
+        ? window.authModule.getAuthHeaders({ 'Content-Type': 'application/json' })
+        : { 'Content-Type': 'application/json' };
+      const res = await fetch('/api/mobile-alerts/send', {
+        method: 'POST',
+        headers: hdrs,
+        body: JSON.stringify({ title, message, push_topic, webhook_url, phone })
       });
+      const data = await res.json();
       if (!res.ok) {
-        let msg = 'Download failed.';
-        try {
-          const err = await res.json();
-          if (err && err.message) msg = err.message;
-        } catch (e) {}
-        this.showToast(`⚠️ ${msg}`);
+        this.showToast(`⚠️ ${data.error || 'Could not send phone alert.'}`);
         return;
       }
-      const blob = await res.blob();
-      const blobUrl = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = blobUrl;
-      a.download = 'AgriNova_Viva_Package.zip';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
-      this.showToast('✅ Downloading AgriNova_Viva_Package.zip!');
-    } catch (err) {
-      this.showToast('⚠️ Download error: ' + err.message);
+      this.renderMobileAlertLogs(data.recent_logs || []);
+      await this.loadNotifications();
+      const sentAny = (data.results || []).some(r => r.status === 'sent');
+      if (sentAny) {
+        this.showToast('✅ Alert sent to your phone push channel!');
+      } else {
+        this.showToast('🔔 Alert saved. Open your Push Topic on your phone to receive live pushes.');
+      }
+    } catch (e) {
+      this.showToast('⚠️ Could not reach alert service.');
+    } finally {
+      if (btn) btn.disabled = false;
     }
   }
 };

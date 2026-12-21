@@ -196,3 +196,36 @@ def send_mobile_detection_alert(category, issue_label, crop_name="", confidence=
     )
     t.start()
     return None
+
+
+def send_custom_mobile_alert(title, message, phone="", push_topic="", webhook_url=""):
+    """Dispatches a user-initiated alert from the website directly to configured phone channels."""
+    topic = (push_topic or db.get_setting("mobile_push_topic", "") or "").strip()
+    hook = (webhook_url or db.get_setting("mobile_webhook_url", "") or "").strip()
+    phones = db.get_notification_phones(preferred_phone=phone)
+
+    ascii_title = (title or "AgriNova Farm Alert").encode("ascii", "ignore").decode("ascii").strip() or "AgriNova Farm Alert"
+    body_text = " ".join(str(message or "").split())[:500]
+    if phones:
+        body_text = f"{body_text}\nRegistered Mobile: {phones[0]}"
+
+    results = []
+    if topic:
+        r = _send_ntfy_push(topic, ascii_title, body_text, "test")
+        if r:
+            results.append(r)
+
+    for p in phones[:2]:
+        r = _send_twilio_sms(p, ascii_title, body_text)
+        if r:
+            results.append(r)
+
+    if hook:
+        r = _send_custom_webhook(
+            hook, phones, ascii_title, body_text,
+            {"category": "manual_phone_alert", "title": ascii_title, "source": "website"}
+        )
+        if r:
+            results.append(r)
+
+    return results

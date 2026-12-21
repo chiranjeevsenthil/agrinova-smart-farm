@@ -602,6 +602,7 @@ const soilModule = {
         }
       });
     }
+    this.refreshThemeColors();
   },
 
   updateChartThreshold() {
